@@ -1,5 +1,72 @@
 (() => {
   document.documentElement.classList.add('js');
+  const sectionTabs = document.querySelector('.section-tabs');
+  const panelButtons = [...sectionTabs.querySelectorAll('button')];
+  const panels = [...document.querySelectorAll('.content-panel')];
+  sectionTabs.hidden = false;
+  sectionTabs.setAttribute('role', 'tablist');
+  panelButtons.forEach(button => {
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', button.dataset.panel);
+    const panel = document.getElementById(button.dataset.panel);
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', button.id);
+    panel.tabIndex = 0;
+  });
+  function showPanel(panelId) {
+    panels.forEach(panel => { panel.hidden = panel.id !== panelId; });
+    panelButtons.forEach(button => {
+      const selected = button.dataset.panel === panelId;
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+  }
+  function revealHash(scroll = true) {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = document.getElementById(id);
+    const panel = target?.closest('.content-panel');
+    if (panel) {
+      showPanel(panel.id);
+      for (let parent = target.parentElement; parent && parent !== panel; parent = parent.parentElement) {
+        if (parent.tagName === 'DETAILS') parent.open = true;
+      }
+      if (scroll) target.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+  panelButtons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      showPanel(button.dataset.panel);
+      const panel = document.getElementById(button.dataset.panel);
+      history.pushState(null, '', '#' + panel.dataset.default);
+      const offset = document.querySelector('.site-header').offsetHeight + sectionTabs.offsetHeight + 20;
+      window.scrollTo({top:window.scrollY + panel.getBoundingClientRect().top - offset,behavior:'instant'});
+    });
+    button.addEventListener('keydown', event => {
+      let next;
+      if (event.key === 'ArrowRight') next = (index + 1) % panelButtons.length;
+      if (event.key === 'ArrowLeft') next = (index - 1 + panelButtons.length) % panelButtons.length;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = panelButtons.length - 1;
+      if (next !== undefined) { event.preventDefault(); panelButtons[next].focus(); panelButtons[next].click(); }
+    });
+  });
+  document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', event => {
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+    const panel = target.closest('.content-panel');
+    if (panel) showPanel(panel.id);
+    event.preventDefault();
+    history.pushState(null, '', link.hash);
+    target.scrollIntoView({block:'start',behavior:'instant'});
+  }));
+  window.addEventListener('hashchange', () => revealHash());
+  window.addEventListener('popstate', () => {
+    if (!location.hash || location.hash === '#top') { showPanel('panel-research'); window.scrollTo(0,0); }
+    else revealHash();
+  });
+  showPanel('panel-research');
+  revealHash();
   const menuButton = document.querySelector('.menu-toggle');
   const mainNav = document.querySelector('#main-nav');
   menuButton.hidden = false;
