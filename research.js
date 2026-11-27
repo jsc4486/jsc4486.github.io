@@ -1,4 +1,37 @@
 (() => {
+  document.documentElement.classList.add('js');
+  const menuButton = document.querySelector('.menu-toggle');
+  const mainNav = document.querySelector('#main-nav');
+  menuButton.hidden = false;
+  function closeMenu() {
+    mainNav.classList.remove('is-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+    menuButton.textContent = '메뉴';
+  }
+  menuButton.addEventListener('click', () => {
+    const open = mainNav.classList.toggle('is-open');
+    menuButton.setAttribute('aria-expanded', String(open));
+    menuButton.textContent = open ? '닫기' : '메뉴';
+  });
+  mainNav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mainNav.classList.contains('is-open')) {
+      closeMenu(); menuButton.focus();
+    }
+  });
+  const filters = document.querySelector('.publication-filters');
+  filters.hidden = false;
+  function filterPapers(category) {
+    let count = 0;
+    document.querySelectorAll('.publication-category').forEach(group => {
+      group.hidden = category !== 'all' && group.dataset.category !== category;
+      if (!group.hidden) count += group.querySelectorAll('.publication').length;
+    });
+    filters.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === category)));
+    filters.querySelector('.filter-count').textContent = `${count}편`;
+  }
+  filters.querySelectorAll('button').forEach(button => button.addEventListener('click', () => filterPapers(button.dataset.filter)));
+  filterPapers('all');
   const dialog = document.querySelector('#figure-dialog');
   const host = dialog.querySelector('.dialog-image');
   const caption = dialog.querySelector('#figure-caption');
